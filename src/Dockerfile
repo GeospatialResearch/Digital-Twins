@@ -69,8 +69,7 @@ RUN <<EOF
     apt-get update
     apt-get install -y --no-install-recommends \
       acl \
-      curl \
-      gettext-base
+      curl
     # Cleanup image and remove junk
     rm -fr /var/lib/apt/lists/*
 

@@ -2,7 +2,6 @@
 
 # Entrypoint for the backend Flask API
 # Used by docker to import environment variables into a docker container without baking them into the image.
-# Used when runtime environment variables are not enough, for example, when a config file needs to be written.
 
 # The backend's public root: <EDDIE_PUBLIC_URL>/api behind an ingress, else BACKEND_HOST[:BACKEND_PORT]
 PUBLIC_API=${EDDIE_PUBLIC_URL:+${EDDIE_PUBLIC_URL%/}/api}

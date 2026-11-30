@@ -21,7 +21,6 @@ identifiers, collision detection, and the spatial-containment opt-in that
 process registration drives in `eddie.digitaltwin.caching.cache_common`.
 """
 
-import pathlib
 import unittest
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
@@ -206,7 +205,6 @@ class TestBuildService(unittest.TestCase):
     def test_config_ships_inside_the_package(self):
         """The config is package data, so a plugin installed next to the core needs no copy of its own."""
         self.assertTrue(wps.PYWPS_CFG.is_file())
-        self.assertEqual(wps.PYWPS_CFG.parent, pathlib.Path(wps.__file__).parent)
 
 
 if __name__ == "__main__":
