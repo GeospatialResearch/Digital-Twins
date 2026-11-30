@@ -21,6 +21,7 @@ identifiers, collision detection, and the spatial-containment opt-in that
 process registration drives in `eddie.digitaltwin.caching.cache_common`.
 """
 
+import pathlib
 import unittest
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
@@ -200,7 +201,12 @@ class TestBuildService(unittest.TestCase):
         mock_service.assert_called_once()
         _, kwargs = mock_service.call_args
         self.assertEqual([p.identifier for p in kwargs["processes"]], ["otakaro.medusa"])
-        self.assertEqual(kwargs["cfgfiles"], ["src/pywps.cfg"])
+        self.assertEqual(kwargs["cfgfiles"], [str(wps.PYWPS_CFG)])
+
+    def test_config_ships_inside_the_package(self):
+        """The config is package data, so a plugin installed next to the core needs no copy of its own."""
+        self.assertTrue(wps.PYWPS_CFG.is_file())
+        self.assertEqual(wps.PYWPS_CFG.parent, pathlib.Path(wps.__file__).parent)
 
 
 if __name__ == "__main__":

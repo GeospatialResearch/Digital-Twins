@@ -29,6 +29,7 @@ so it is stable and must not be changed once a plugin has cached results under i
 """
 
 import logging
+import pathlib
 from types import ModuleType
 
 import pywps
@@ -40,6 +41,8 @@ from eddie.discover_plugins import discover_plugins, plugin_contribution
 log = logging.getLogger(__name__)
 
 PLUGIN_MODULE_PREFIX = "eddie_"
+# Shipped as package data, so plugins need no copy. PyWPS expands $BACKEND_URL in it from the environment.
+PYWPS_CFG = pathlib.Path(__file__).with_name("pywps.cfg")
 
 
 def _plugin_short_name(module_name: str) -> str:
@@ -119,4 +122,4 @@ def build_service() -> pywps.Service:
         The configured PyWPS service, ready to be mounted as a WSGI app at '/wps'.
     """
     log.info("EDDIE_INSTANCE_TITLE=%s - building core WPS service", EnvVariable.EDDIE_INSTANCE_TITLE)
-    return pywps.Service(processes=build_processes(), cfgfiles=["src/pywps.cfg"])
+    return pywps.Service(processes=build_processes(), cfgfiles=[str(PYWPS_CFG)])
