@@ -58,7 +58,7 @@ def find_cached_result(
         canonicalisation) for a hit.
     aoi : gpd.GeoDataFrame | None = None
         Area of interest to search for. If `process_id` has opted in to spatial
-        containment reuse (see `cache_common.SPATIAL_CONTAINMENT_OPT_IN`), a cached
+        containment reuse (see `cache_common.supports_spatial_containment`), a cached
         entry whose AOI contains this one is considered a match. Otherwise an exact
         AOI match is required. If None, only rows with a null AOI are matched.
     input_version : dict | None = None
@@ -76,7 +76,7 @@ def find_cached_result(
 
     engine = setup_environment.get_database()
     with engine.connect() as conn:
-        if not check_table_exists(conn, ProcessCache.name):
+        if not check_table_exists(conn, ProcessCache.__tablename__):
             return None
 
         conditions = ["process_id = :process_id", "params_hash = :params_hash"]
@@ -104,7 +104,7 @@ def find_cached_result(
         query = text(
             f"""
             SELECT output_id
-            FROM {ProcessCache.name}
+            FROM {ProcessCache.__tablename__}
             WHERE {' AND '.join(conditions)}
             ORDER BY created_at DESC
             LIMIT 1
@@ -117,6 +117,6 @@ def find_cached_result(
         log.debug("process_parameters=%s", json.dumps(process_parameters))
         return None
 
-    output_id = row.id
+    output_id = row.output_id
     log.info("Matching cached result found for process_id=%s, output_id=%s", process_id, output_id)
     return output_id
