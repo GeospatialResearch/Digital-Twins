@@ -200,6 +200,10 @@ class EnvVariable:  # pylint: disable=too-few-public-methods
     POSTGRES_PASSWORD = _get_env_variable("POSTGRES_PASSWORD")
 
     MESSAGE_BROKER_HOST = _get_env_variable("MESSAGE_BROKER_HOST", default="localhost")
+    # Port the backend and workers dial. Inside Docker Compose, Redis listens on 6379.
+    MESSAGE_BROKER_PORT = _get_env_variable("MESSAGE_BROKER_PORT", default="6379")
+    # Redis password (redis-server --requirepass). Unset: connect without one.
+    MESSAGE_BROKER_PASSWORD = _get_env_variable("MESSAGE_BROKER_PASSWORD", allow_empty=True)
 
     GEOSERVER_HOST = _get_env_variable("GEOSERVER_HOST", default="http://localhost")
     GEOSERVER_PORT = _get_env_variable("GEOSERVER_PORT", default="8088")
