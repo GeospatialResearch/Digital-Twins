@@ -1,0 +1,51 @@
+# Copyright © 2026 Geospatial Research Institute Toi Hangarau
+# LICENSE: https://github.com/GeospatialResearch/Digital-Twins/blob/master/LICENSE
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Checks copyright notices in two steps (issue #372):
+# 1. Every source file has a correctly formatted notice, whatever its end year.
+# 2. On pull requests, every source file changed has the current year as its end year.
+
+name: Check copyright notices
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  copyright-notices:
+    name: Check copyright notices
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout github repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check all source files have a copyright notice
+        run: |
+          python .github/scripts/check_copyright_notices.py
+
+      - name: Check source files changed in this pull request end in the current year
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        # The pull request is checked out as a merge commit whose first parent is the base branch.
+        run: |
+          python .github/scripts/check_copyright_notices.py --changed-since HEAD^1
