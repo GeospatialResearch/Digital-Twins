@@ -30,15 +30,6 @@ RUN mamba env create -f environment.yml
 # Make RUN commands use the new environment:
 SHELL ["conda", "run", "-n", "digitaltwin", "/bin/bash", "-c"]
 
-# Build ARG for CI, setting eddie.__version__ in the image
-ARG EDDIE_VERSION=0.0.0+unknown
-ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_EDDIE=${EDDIE_VERSION}
-
-# Install the eddie package into the environment so it is packed into /venv
-COPY pyproject.toml README.md LICENSE ./
-COPY src src/
-RUN pip install --no-deps .
-
 RUN <<EOF
     # Export conda environment
     echo "Packaging conda environment - digitaltwin"
@@ -102,5 +93,13 @@ COPY --chown=root:root --chmod=555 --from=build /venv /venv
 COPY --chown=root:root --chmod=444 examples/selected_polygon.geojson examples/
 COPY --chown=root:root --chmod=555 src src/
 COPY --chown=nonroot:nonroot --chmod=644 src/pywps.cfg src/
+
+# Build ARG for CI, setting eddie.__version__ in the image
+ARG EDDIE_VERSION=0.0.0+unknown
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_EDDIE=${EDDIE_VERSION}
+
+# Install the eddie package into /venv last, so a code change reuses the cached environment layers
+COPY pyproject.toml README.md LICENSE ./
+RUN /venv/bin/python -m pip install --no-deps --no-cache-dir . && rm -rf build src/eddie.egg-info
 
 USER nonroot
