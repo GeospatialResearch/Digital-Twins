@@ -148,7 +148,6 @@ def setup_logging(log_level: LogLevel = LogLevel.INFO) -> None:
         "asyncio",
         "botocore",
         "charset_normalizer",
-        "celery",
         "distributed",
         "fiona",
         "kombu",
