@@ -16,7 +16,9 @@
 
 # Definitions of services using local data_directory bind mounts for development use only.
 # Merges with the primary `docker-compose.yml`
-# Use with `docker compose -f docker-compose.yml docker-compose-dev.yml`
+# Use with `docker compose -f docker-compose.yml -f docker-compose-dev.yml`
+# Also publishes each service's port on this machine only (127.0.0.1) for debugging. The twin itself is still at
+# the ingress, on WWW_PORT.
 volumes:
   # Separate the database volume from the base services because this one will contain local file paths
   postgres_db_vol_dev:
@@ -25,10 +27,18 @@ services:
   db_postgres:
     volumes:
       - postgres_db_vol_dev:/var/lib/postgresql/data
+    # Docker publishes no ports for a container that is only on internal networks
+    networks: [ default ]
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
 
   backend:
     volumes:
       - ${DATA_DIR_MODEL_OUTPUT}:/stored_data/model_output
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      EDDIE_ALLOW_INSECURE_DEFAULTS: "true"
 
   celery_worker:
     volumes:
@@ -36,6 +46,10 @@ services:
       - ${DATA_DIR}:/stored_data
       - ${DATA_DIR_MODEL_OUTPUT}:/stored_data/model_output
       - ${DATA_DIR_GEOSERVER}:/stored_data/geoserver
+    ports:
+      - "127.0.0.1:5001:5001"
+    environment:
+      EDDIE_ALLOW_INSECURE_DEFAULTS: "true"
 
   terria_map:
     volumes:
@@ -46,3 +60,11 @@ services:
   geoserver:
     volumes:
       - ${DATA_DIR_GEOSERVER}:/opt/geoserver_data
+    # GeoServer's admin UI, which the ingress does not serve
+    ports:
+      - "127.0.0.1:${GEOSERVER_PORT}:8080"
+
+  message_broker:
+    networks: [ default ]
+    ports:
+      - "127.0.0.1:${MESSAGE_BROKER_PORT:-6379}:6379"

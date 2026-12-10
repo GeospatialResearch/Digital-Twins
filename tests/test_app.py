@@ -112,3 +112,25 @@ class TestWpsCorsAllowList(unittest.TestCase):
         response = self.client.options("/wps", headers={
             "Origin": ORIGIN, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
         self.assertEqual(response.headers.get("Access-Control-Allow-Headers"), "content-type")
+
+
+class TestProxyPrefix(unittest.TestCase):
+    """Behind the ingress the backend is at /api: the ingress strips it and sends X-Forwarded-Prefix instead."""
+
+    INGRESS_HEADERS = {"X-Forwarded-Prefix": "/api", "X-Forwarded-Proto": "https", "Host": "twin.example:3001"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.client = _client(cors_origins=[])
+
+    def test_redirect_stays_under_the_prefix(self):
+        response = self.client.get("/swagger", headers=self.INGRESS_HEADERS)
+        self.assertEqual(response.headers.get("Location"), "https://twin.example:3001/api/swagger/")
+
+    def test_redirect_without_ingress_is_unchanged(self):
+        response = self.client.get("/swagger")
+        self.assertEqual(response.headers.get("Location"), "http://localhost/swagger/")
+
+    def test_wps_subpaths_still_reach_pywps_without_its_mount(self):
+        response = self.client.get("/wps/processes", headers=self.INGRESS_HEADERS)
+        self.assertEqual(response.data, b"/processes")

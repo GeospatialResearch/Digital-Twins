@@ -53,7 +53,45 @@ EDDIE owns the Flask app, the Celery app and `/wps`. Plugins add optional contri
 [Writing a plugin](https://github.com/GeospatialResearch/Digital-Twins/wiki/Writing-a-plugin) on the wiki for the full
 contract.
 
-To serve a twin from one public web address, set `EDDIE_PUBLIC_URL` and `EDDIE_CORS_ORIGINS` in `.env`; see
+A twin reuses the core's `docker-compose.yml` instead of copying it. With the core as a `lib/eddie` submodule, the
+twin's `docker-compose.yml` includes it and overrides only what the twin builds itself:
+
+```yaml
+include:
+  - lib/eddie/docker-compose.yml
+
+services:
+  backend:
+    build: { context: ., dockerfile: docker/eddie.Dockerfile }
+    # The core's env_file paths point into lib/eddie; !override replaces them with this twin's files
+    env_file: !override [ .env, api_keys.env, .env.docker-override ]
+  celery_worker:
+    build: { context: ., dockerfile: docker/eddie.Dockerfile }
+    env_file: !override [ .env, api_keys.env, .env.docker-override ]
+  terria_map:
+    build: { context: terriajs }
+```
+
+### Running the twin
+
+`docker compose up -d` starts the production layout. Only the `ingress` service publishes a port (`WWW_PORT`), and it
+serves the whole twin from one web address: `/` is Terria, `/api/` the backend (WPS at `/api/wps`), `/geoserver/`
+GeoServer. Set `EDDIE_PUBLIC_URL` in `.env` to the address people use, e.g. `http://localhost:3001` locally. GeoServer's
+admin UI and REST API are not served by the ingress. Postgres and Redis are on an internal network that only the
+backend, the worker and GeoServer join.
+
+For development, `docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d` also publishes Postgres, the
+backend, the worker, GeoServer (including its admin UI) and Redis on `127.0.0.1` only.
+
+The ingress speaks plain HTTP. For HTTPS, either:
+- put a TLS-terminating load balancer or reverse proxy in front that forwards to `WWW_PORT` and sets
+  `X-Forwarded-Proto`. Publish the ingress on `127.0.0.1:${WWW_PORT}:80` (or not at all) so plain HTTP can't go
+  round it. On a host whose shared reverse proxy runs on its own Docker network, join only the `ingress` service to
+  that network and drop its `ports`; or
+- terminate TLS at the ingress: mount a certificate and key into the `ingress` service, publish port 443, and add a
+  `listen 443 ssl` server to a copy of `docker/ingress.conf`.
+
+Either way, set `EDDIE_PUBLIC_URL` to the `https://` address. See also
 [Running a twin on a public web address](https://github.com/GeospatialResearch/Digital-Twins/wiki/Writing-a-plugin#running-a-twin-on-a-public-web-address).
 
 ### Unsupported Operating Systems
