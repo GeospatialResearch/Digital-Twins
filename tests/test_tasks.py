@@ -25,13 +25,7 @@ from eddie import tasks
 
 
 class TestBrokerUrl(unittest.TestCase):
-    """The URL carries the port and, when set, the percent-encoded password."""
-
-    def test_no_password(self):
-        self.assertEqual(tasks.broker_url("localhost", "6379", ""), "redis://localhost:6379/0")
-
-    def test_unset_password(self):
-        self.assertEqual(tasks.broker_url("localhost", "6379", None), "redis://localhost:6379/0")
+    """The URL carries the port and the percent-encoded password."""
 
     def test_password_and_port(self):
         self.assertEqual(tasks.broker_url("message_broker", "6380", "s3cret"),

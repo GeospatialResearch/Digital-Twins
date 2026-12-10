@@ -22,7 +22,7 @@ import logging
 import pathlib
 import traceback
 import urllib.parse
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 
 import billiard.einfo
 from celery import Celery, states
@@ -37,7 +37,7 @@ from eddie.discover_plugins import discover_plugins, plugin_contribution
 from eddie.digitaltwin.working_crs import to_working_crs_rectangle
 
 
-def broker_url(host: str, port: str, password: Optional[str]) -> str:
+def broker_url(host: str, port: str, password: str) -> str:
     """
     Build the Redis URL that Celery uses as both message broker and result backend.
 
@@ -47,16 +47,15 @@ def broker_url(host: str, port: str, password: Optional[str]) -> str:
         Redis host name.
     port : str
         Redis port.
-    password : Optional[str]
-        Redis password (redis-server --requirepass). Empty or None connects without one.
+    password : str
+        Redis password (redis-server --requirepass).
 
     Returns
     -------
     str
         The Redis URL, with the password percent-encoded so any character is safe.
     """
-    auth = f":{urllib.parse.quote(password, safe='')}@" if password else ""
-    return f"redis://{auth}{host}:{port}/0"
+    return f"redis://:{urllib.parse.quote(password, safe='')}@{host}:{port}/0"
 
 
 # Setup celery backend task management
