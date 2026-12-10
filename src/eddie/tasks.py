@@ -21,6 +21,7 @@ Allows the frontend to send tasks and retrieve status later.
 import logging
 import pathlib
 import traceback
+import urllib.parse
 from typing import Dict, Tuple
 
 import billiard.einfo
@@ -35,8 +36,32 @@ from eddie.digitaltwin.utils import retry_function, setup_logging
 from eddie.discover_plugins import discover_plugins, plugin_contribution
 from eddie.digitaltwin.working_crs import to_working_crs_rectangle
 
+
+def broker_url(host: str, port: str, password: str) -> str:
+    """
+    Build the Redis URL that Celery uses as both message broker and result backend.
+
+    Parameters
+    ----------
+    host : str
+        Redis host name.
+    port : str
+        Redis port.
+    password : str
+        Redis password (redis-server --requirepass).
+
+    Returns
+    -------
+    str
+        The Redis URL, with the password percent-encoded so any character is safe.
+    """
+    return f"redis://:{urllib.parse.quote(password, safe='')}@{host}:{port}/0"
+
+
 # Setup celery backend task management
-message_broker_url = f"redis://{EnvVariable.MESSAGE_BROKER_HOST}:6379/0"
+message_broker_url = broker_url(
+    EnvVariable.MESSAGE_BROKER_HOST, EnvVariable.MESSAGE_BROKER_PORT, EnvVariable.MESSAGE_BROKER_PASSWORD
+)
 app = Celery("tasks", backend=message_broker_url, broker=message_broker_url)
 
 setup_logging()
