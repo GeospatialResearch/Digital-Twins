@@ -110,11 +110,85 @@ class GetUpdatedCacheLengthRecordsTest(unittest.TestCase):
         result = irdb.get_updated_cache_length_records(instructions_df, existing_df)
         self.assertTrue(result.empty)
 
+    def test_changed_value_is_found_when_the_stored_layer_id_is_text(self):
+        # The database column is text, but the instructions file may write the layer ID as a number.
+        instructions_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": 101292, "cache_length": "2w"}])
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292", "cache_length": "1w"}])
+        result = irdb.get_updated_cache_length_records(instructions_df, existing_df)
+        self.assertEqual(result["cache_length"].tolist(), ["2w"])
+
+    def test_returned_layer_id_is_text_so_it_matches_the_stored_column(self):
+        # The records are used to update the rows of the text column, by their layer ID.
+        instructions_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": 101292, "cache_length": "2w"}])
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292", "cache_length": "1w"}])
+        result = irdb.get_updated_cache_length_records(instructions_df, existing_df)
+        self.assertEqual(result["layer_id"].tolist(), ["101292"])
+
     def test_new_record_not_in_existing_is_ignored(self):
         instructions_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": 2, "cache_length": "1w"}])
         existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": 1, "cache_length": None}])
         result = irdb.get_updated_cache_length_records(instructions_df, existing_df)
         self.assertTrue(result.empty)
+
+
+class GetNonExistingRecordsTest(unittest.TestCase):
+    """Tests for get_non_existing_records, which finds the instructions that are not stored yet."""
+
+    @staticmethod
+    def _instructions(*layer_ids):
+        """Build the instructions data frame, with one record for each layer ID and a section name."""
+        return pd.DataFrame([
+            {"section": f"layer_{layer_id}", "data_provider": "LINZ", "layer_id": layer_id, "table_name": f"t{layer_id}",
+             "fetch_mode": "full", "url": "http://example.com"}
+            for layer_id in layer_ids
+        ])
+
+    def test_stored_text_layer_id_matches_a_number_in_the_file(self):
+        # The database column is text, but the instructions file may write the layer ID as a number.
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292"}])
+        result = irdb.get_non_existing_records(self._instructions(101292), existing_df)
+        self.assertTrue(result.empty)
+
+    def test_stored_text_layer_id_matches_text_in_the_file(self):
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292"}])
+        result = irdb.get_non_existing_records(self._instructions("101292"), existing_df)
+        self.assertTrue(result.empty)
+
+    def test_stored_number_layer_id_matches_text_in_the_file(self):
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": 101292}])
+        result = irdb.get_non_existing_records(self._instructions("101292"), existing_df)
+        self.assertTrue(result.empty)
+
+    def test_whitespace_around_a_layer_id_does_not_make_it_new(self):
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292"}])
+        result = irdb.get_non_existing_records(self._instructions(" 101292 "), existing_df)
+        self.assertTrue(result.empty)
+
+    def test_layer_not_stored_is_new(self):
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "1"}])
+        result = irdb.get_non_existing_records(self._instructions(1, 2), existing_df)
+        self.assertEqual(result["table_name"].tolist(), ["t2"])
+
+    def test_same_layer_id_from_another_provider_is_new(self):
+        existing_df = pd.DataFrame([{"data_provider": "StatsNZ", "layer_id": "1"}])
+        result = irdb.get_non_existing_records(self._instructions(1), existing_df)
+        self.assertEqual(len(result), 1)
+
+    def test_new_records_have_a_text_layer_id_like_the_database_column(self):
+        existing_df = pd.DataFrame({"data_provider": pd.Series(dtype="object"), "layer_id": pd.Series(dtype="object")})
+        result = irdb.get_non_existing_records(self._instructions(101292), existing_df)
+        self.assertEqual(result["layer_id"].tolist(), ["101292"])
+
+    def test_nothing_is_stored_yet(self):
+        existing_df = pd.DataFrame({"data_provider": pd.Series(dtype="object"), "layer_id": pd.Series(dtype="object")})
+        result = irdb.get_non_existing_records(self._instructions(1, 2), existing_df)
+        self.assertEqual(len(result), 2)
+
+    def test_the_input_data_frames_are_not_changed(self):
+        instructions_df = self._instructions(101292)
+        existing_df = pd.DataFrame([{"data_provider": "LINZ", "layer_id": "101292"}])
+        irdb.get_non_existing_records(instructions_df, existing_df)
+        self.assertEqual(instructions_df["layer_id"].tolist(), [101292])
 
 
 class ReadAndCheckInstructionsFileTest(unittest.TestCase):
