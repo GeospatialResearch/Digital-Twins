@@ -307,6 +307,28 @@ def get_existing_geospatial_layers(conn: Connection) -> pd.DataFrame:
     return existing_layers_df
 
 
+def _with_text_layer_id(layers_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Copy a data frame of layers, with its 'layer_id' as text.
+    The 'layer_id' column of the 'geospatial_layers' table is text, so it comes back from the database as text, but a
+    'layer_id' in the instructions file may be written as a number (e.g. 111182), as 'geoapis' layer IDs usually are.
+    A number never equals the same text, so comparing them would treat every stored record as new.
+
+    Parameters
+    ----------
+    layers_df : pd.DataFrame
+        Data frame of layers with a 'layer_id' column, from the instructions file or the database.
+
+    Returns
+    -------
+    pd.DataFrame
+        A copy of the data frame, with 'layer_id' as stripped text.
+    """
+    layers_df = layers_df.copy()
+    layers_df['layer_id'] = layers_df['layer_id'].astype(str).str.strip()
+    return layers_df
+
+
 def get_non_existing_records(instructions_df: pd.DataFrame, existing_layers_df: pd.DataFrame) -> pd.DataFrame:
     """
     Get 'static_boundary_instructions' records that are not available in the database.
@@ -323,10 +345,11 @@ def get_non_existing_records(instructions_df: pd.DataFrame, existing_layers_df: 
     pd.DataFrame
         Data frame containing the 'static_boundary_instructions' records that are not available in the database.
     """
-    # Merge the instructions DataFrame with the existing data DataFrame
-    merged_df = instructions_df.merge(
-        existing_layers_df[['data_provider', 'layer_id']], on=['data_provider', 'layer_id'], how='left',
-        indicator=True)
+    # Merge the instructions DataFrame with the existing data DataFrame, comparing 'layer_id' as text.
+    # The records that are returned have a text 'layer_id' too, like the column that they are stored in.
+    merged_df = _with_text_layer_id(instructions_df).merge(
+        _with_text_layer_id(existing_layers_df[['data_provider', 'layer_id']]), on=['data_provider', 'layer_id'],
+        how='left', indicator=True)
     # Filter for records that only exist in the instructions DataFrame (non-existing records)
     non_existing_records = merged_df[merged_df['_merge'] == 'left_only'].drop(columns='_merge')
     # Drop the 'section' column and move the 'url' column to the end
@@ -357,9 +380,11 @@ def get_updated_cache_length_records(
     pd.DataFrame
         Data frame of (data_provider, layer_id, cache_length) for records whose stored 'cache_length' is stale.
     """
-    # Merge on the records that already exist in the database
-    merged_df = instructions_df.merge(
-        existing_layers_df, on=['data_provider', 'layer_id'], how='inner', suffixes=('', '_existing'))
+    # Merge on the records that already exist in the database, comparing 'layer_id' as text.
+    # The 'layer_id' that is returned is text too, so it matches the text column when the record is updated.
+    merged_df = _with_text_layer_id(instructions_df).merge(
+        _with_text_layer_id(existing_layers_df), on=['data_provider', 'layer_id'], how='inner',
+        suffixes=('', '_existing'))
     # A record differs if one of the two values is set and they are not equal (None != None would otherwise match)
     both_unset = merged_df['cache_length'].isna() & merged_df['cache_length_existing'].isna()
     differs = merged_df['cache_length'] != merged_df['cache_length_existing']
