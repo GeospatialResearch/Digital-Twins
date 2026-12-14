@@ -61,8 +61,9 @@ class TestPackagePath(unittest.TestCase):
         self.assertFalse(path.exists())
 
     def test_absolute_path_is_rejected(self):
+        absolute_path = pathlib.Path(self.other_directory.name).resolve()
         with self.assertRaises(ValueError):
-            package_path("eddie", pathlib.Path(self.other_directory.name).resolve())
+            package_path("eddie", absolute_path)
 
     def test_path_leaving_the_package_is_rejected(self):
         with self.assertRaises(ValueError):
