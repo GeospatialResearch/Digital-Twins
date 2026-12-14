@@ -149,7 +149,10 @@ services:
     # The twin's only published port: / Terria, /api/ backend, /geoserver/ GeoServer (docker/ingress.conf)
     image: nginx:1.31-alpine
     volumes:
-      - ./docker/ingress.conf:/etc/nginx/conf.d/default.conf:ro
+      # A template: nginx fills in ${EDDIE_PROJECT} at start
+      - ./docker/ingress.conf:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      EDDIE_PROJECT: ${COMPOSE_PROJECT_NAME}
     ports:
       - "${WWW_PORT}:80"
     healthcheck:
