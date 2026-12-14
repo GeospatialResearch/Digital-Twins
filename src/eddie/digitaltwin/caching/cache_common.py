@@ -162,7 +162,8 @@ class ProcessCache(Base):
     process_parameters = Column(JSONB, nullable=False)
 
     aoi = Column(Geometry(geometry_type="POLYGON", srid=4326), nullable=True)
-    input_version = Column(JSONB, nullable=True)
+    # none_as_null stores a missing input_version as SQL NULL instead of the JSON value null.
+    input_version = Column(JSONB(none_as_null=True), nullable=True)
 
     output_id = Column(String, nullable=False)
 
