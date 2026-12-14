@@ -247,6 +247,26 @@ class ReadCoverageDimensionsTest(_TmpDirTestCase):
                          [dim.band_name for dim in raster_layers.read_coverage_dimensions(double, "lyr")])
 
 
+@patch(f"{MODULE}.send_create_layer_request")
+class CreateLayerFromGtiffStoreTest(unittest.TestCase):
+    """Tests create_layer_from_gtiff_store."""
+
+    DIMENSIONS = [raster_layers.CoverageDimension("depth", "m", "REAL_32BITS")]
+
+    def test_native_name_is_used_when_given(self, send_mock: MagicMock) -> None:
+        """The coverage is looked up by native_name, and published as layer_name."""
+        raster_layers.create_layer_from_gtiff_store(
+            "http://geoserver", "output_5", "ws", "EPSG:2193", self.DIMENSIONS, native_name="model-out")
+        payload = send_mock.call_args.args[3]
+        self.assertIn("<name>output_5</name>", payload)
+        self.assertIn("<nativeName>model-out</nativeName>", payload)
+
+    def test_native_name_defaults_to_layer_name(self, send_mock: MagicMock) -> None:
+        """Without a native_name the layer name is used, as before the parameter existed."""
+        raster_layers.create_layer_from_gtiff_store("http://geoserver", "lyr", "ws", "EPSG:2193", self.DIMENSIONS)
+        self.assertIn("<nativeName>lyr</nativeName>", send_mock.call_args.args[3])
+
+
 @patch(f"{MODULE}.get_workspace_raster_layers", return_value=[])
 @patch(f"{MODULE}.get_geoserver_url", return_value="http://geoserver")
 @patch(f"{MODULE}.requests")
@@ -296,6 +316,33 @@ class AddGtiffToGeoserverTest(_TmpDirTestCase):
             self.assertEqual(2193, served.crs.to_epsg())
         self.assertEqual("EPSG:2193", published.crs)
         self.assertIn("<srs>EPSG:2193</srs>", coverage_post.kwargs["data"])
+
+    def test_layer_name_differs_from_file_name(self, requests_mock: MagicMock, _url: MagicMock, _layers: MagicMock
+                                               ) -> None:
+        """A layer named differently to its file is published, looking up the coverage by the file name."""
+        requests_mock.post.return_value = fake_response(HTTPStatus.CREATED)
+        source = _write_gtiff(self.tmp_dir / "model-20260101-out.tif", "EPSG:4326", (170, -45, 175, -40))
+        published = raster_layers.add_gtiff_to_geoserver(source, "ws", "output_5")
+
+        data = requests_mock.post.call_args_list[-1].kwargs["data"]
+        self.assertEqual("output_5", published.layer_name)
+        self.assertIn("<name>output_5</name>", data)
+        self.assertIn("<title>output_5</title>", data)
+        self.assertIn("<nativeName>model-20260101-out</nativeName>", data)
+        # The store is named after the layer, and the coverage is created in that store
+        self.assertTrue(requests_mock.post.call_args_list[-1].args[0].endswith("/coveragestores/output_5/coverages"))
+
+    def test_reprojected_copy_keeps_file_name_as_native_name(
+            self, requests_mock: MagicMock, _url: MagicMock, _layers: MagicMock
+    ) -> None:
+        """Reprojecting for display keeps the file name, so the coverage is still looked up by it."""
+        requests_mock.post.return_value = fake_response(HTTPStatus.CREATED)
+        source = _write_gtiff(self.tmp_dir / "model-20260101-out.tif", "EPSG:4326", (170, -45, 175, -40))
+        raster_layers.add_gtiff_to_geoserver(source, "ws", "output_5", display_crs="EPSG:3857")
+
+        self.assertTrue((self.tmp_dir / "data" / "ws" / "model-20260101-out.tif").exists())
+        data = requests_mock.post.call_args_list[-1].kwargs["data"]
+        self.assertIn("<nativeName>model-20260101-out</nativeName>", data)
 
     def test_missing_crs_fails_before_geoserver(self, requests_mock: MagicMock, _url: MagicMock, layers: MagicMock
                                                 ) -> None:
