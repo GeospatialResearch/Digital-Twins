@@ -37,8 +37,6 @@ services:
       - ${DATA_DIR_MODEL_OUTPUT}:/stored_data/model_output
     ports:
       - "127.0.0.1:5000:5000"
-    environment:
-      EDDIE_ALLOW_INSECURE_DEFAULTS: "true"
 
   celery_worker:
     volumes:
@@ -48,8 +46,6 @@ services:
       - ${DATA_DIR_GEOSERVER}:/stored_data/geoserver
     ports:
       - "127.0.0.1:5001:5001"
-    environment:
-      EDDIE_ALLOW_INSECURE_DEFAULTS: "true"
 
   terria_map:
     volumes:
