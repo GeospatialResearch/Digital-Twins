@@ -292,7 +292,8 @@ def create_layer_from_gtiff_store(
         layer_name: str,
         workspace_name: str,
         native_crs: str,
-        coverage_dimensions: list[CoverageDimension]
+        coverage_dimensions: list[CoverageDimension],
+        native_name: str | None = None
 ) -> None:
     """
     Create a GeoServer Layer from a GeoServer store, making it ready to serve.
@@ -309,6 +310,9 @@ def create_layer_from_gtiff_store(
         The CRS of the GeoTiff file, as an EPSG code string, e.g. "EPSG:3857".
     coverage_dimensions : list[CoverageDimension]
         Information about the bands in the GeoTiff file to be served.
+    native_name : str | None = None
+        The name of the coverage inside the store, which GeoServer's GeoTIFF reader takes from the file name without
+        its extension. If None, layer_name is used, which only works if the file is named after the layer.
 
     Raises
     ----------
@@ -320,6 +324,7 @@ def create_layer_from_gtiff_store(
     # Fill template to get payload
     gtiff_coverage_payload = gtiff_coverage_template.format(
         layer_name=layer_name,
+        native_name=native_name or layer_name,
         native_crs=native_crs,
         coverage_dimensions_xml=format_coverage_dimensions(coverage_dimensions)
     )
@@ -405,7 +410,7 @@ def add_gtiff_to_geoserver(
         The name of the existing GeoServer workspace that the store is to be added to.
     layer_name : str
         The name of the layer being added must be unique within the workspace. #todo check uniqueness
-        Must equal the GeoTiff file name without its extension, otherwise GeoServer rejects the coverage.
+        It does not need to match the GeoTiff file name.
     coverage_dimensions : list[CoverageDimension] | None = None
         Information about the bands in the GeoTiff file to be served. If None, derived from the file's band
         descriptions, units and data types.
@@ -440,7 +445,10 @@ def add_gtiff_to_geoserver(
         # Read from the source: reprojection drops band descriptions and units
         coverage_dimensions = read_coverage_dimensions(gtiff_filepath, layer_name)
     # Create a GIS layer from the raster file to be served from geoserver
-    create_layer_from_gtiff_store(gs_url, layer_name, workspace_name, native_crs, coverage_dimensions)
+    # GeoServer's reader names the coverage after the file it reads, so that is the name the coverage is looked up by
+    create_layer_from_gtiff_store(
+        gs_url, layer_name, workspace_name, native_crs, coverage_dimensions, native_name=served_filepath.stem
+    )
     with rio.open(served_filepath) as served:
         bbox = served.bounds
     return PublishedRaster(layer_name, native_crs, bbox)
