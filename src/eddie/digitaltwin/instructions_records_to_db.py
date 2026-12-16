@@ -349,7 +349,7 @@ def get_non_existing_records(instructions_df: pd.DataFrame, existing_layers_df: 
     # The records that are returned have a text 'layer_id' too, like the column that they are stored in.
     merged_df = _with_text_layer_id(instructions_df).merge(
         _with_text_layer_id(existing_layers_df[['data_provider', 'layer_id']]), on=['data_provider', 'layer_id'],
-        how='left', indicator=True)
+        how='left', indicator=True, validate='many_to_one')
     # Filter for records that only exist in the instructions DataFrame (non-existing records)
     non_existing_records = merged_df[merged_df['_merge'] == 'left_only'].drop(columns='_merge')
     # Drop the 'section' column and move the 'url' column to the end
@@ -384,7 +384,8 @@ def get_updated_cache_length_records(
     # The 'layer_id' that is returned is text too, so it matches the text column when the record is updated.
     merged_df = _with_text_layer_id(instructions_df).merge(
         _with_text_layer_id(existing_layers_df), on=['data_provider', 'layer_id'], how='inner',
-        suffixes=('', '_existing'))
+        suffixes=('', '_existing'),
+        validate='many_to_one')
     # A record differs if one of the two values is set and they are not equal (None != None would otherwise match)
     both_unset = merged_df['cache_length'].isna() & merged_df['cache_length_existing'].isna()
     differs = merged_df['cache_length'] != merged_df['cache_length_existing']
