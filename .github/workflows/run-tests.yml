@@ -95,6 +95,8 @@ jobs:
       - name: Run tests with pytest
         env:
           TEST_DATABASE_INTEGRATION: "false"
+          # eddie.tasks needs a Redis password to import; the unit tests never connect
+          MESSAGE_BROKER_PASSWORD: unit-tests
         run: |
           pytest
 

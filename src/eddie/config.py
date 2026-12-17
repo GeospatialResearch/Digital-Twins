@@ -200,6 +200,10 @@ class EnvVariable:  # pylint: disable=too-few-public-methods
     POSTGRES_PASSWORD = _get_env_variable("POSTGRES_PASSWORD")
 
     MESSAGE_BROKER_HOST = _get_env_variable("MESSAGE_BROKER_HOST", default="localhost")
+    # Port the backend and workers dial. .env.docker-override sets 6379 for containers.
+    MESSAGE_BROKER_PORT = _get_env_variable("MESSAGE_BROKER_PORT", default="6379")
+    # Redis password (redis-server --requirepass). Required.
+    MESSAGE_BROKER_PASSWORD = _get_env_variable("MESSAGE_BROKER_PASSWORD")
 
     GEOSERVER_HOST = _get_env_variable("GEOSERVER_HOST", default="http://localhost")
     GEOSERVER_PORT = _get_env_variable("GEOSERVER_PORT", default="8088")
@@ -212,8 +216,8 @@ class EnvVariable:  # pylint: disable=too-few-public-methods
     # at <url>/api and GeoServer at <url>/geoserver. Unset: BACKEND_HOST:BACKEND_PORT and GEOSERVER_HOST:GEOSERVER_PORT.
     EDDIE_PUBLIC_URL = (_get_env_variable("EDDIE_PUBLIC_URL", allow_empty=True) or "").rstrip("/")
 
-    # Comma-separated origins of browser apps hosted elsewhere that may call the backend, e.g. Terria on
-    # http://localhost:3001 in development. Unset: CORS is off, as a twin behind one ingress needs no CORS.
+    # Comma-separated origins of browser apps hosted elsewhere that may call the backend.
+    # Unset: CORS is off, as a twin behind one ingress needs no CORS.
     EDDIE_CORS_ORIGINS = (_get_env_variable("EDDIE_CORS_ORIGINS", allow_empty=True) or "").replace(",", " ").split()
 
     EDDIE_INSTANCE_TITLE = _get_env_variable(

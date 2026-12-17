@@ -25,6 +25,7 @@ from flask import Flask, jsonify, make_response, Response
 from flask_cors import CORS
 from flask_swagger_ui import get_swaggerui_blueprint
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from eddie.check_celery_alive import check_celery_alive
 from eddie.config import EnvVariable
@@ -113,6 +114,10 @@ def with_cors(wsgi_app: Callable, origins: Iterable[str] = ("*",)) -> Callable:
 # the CORS headers that `CORS(app)` can't, so browser clients such as TerriaJS on another origin can read /wps.
 wps_service = build_service()
 app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/wps": with_cors(wps_service, EnvVariable.EDDIE_CORS_ORIGINS)})
+# Behind the ingress the backend is at /api: the ingress strips the prefix and sends it as X-Forwarded-Prefix,
+# with the scheme and address it was reached from. ProxyFix applies them, so redirects and links stay under /api.
+# Each value trusts one proxy (the ingress). Outermost, so /wps gets the prefix too.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_prefix=1)
 
 
 @app.route('/', methods=['GET'])

@@ -53,8 +53,12 @@ EDDIE owns the Flask app, the Celery app and `/wps`. Plugins add optional contri
 [Writing a plugin](https://github.com/GeospatialResearch/Digital-Twins/wiki/Writing-a-plugin) on the wiki for the full
 contract.
 
-To serve a twin from one public web address, set `EDDIE_PUBLIC_URL` and `EDDIE_CORS_ORIGINS` in `.env`; see
-[Running a twin on a public web address](https://github.com/GeospatialResearch/Digital-Twins/wiki/Writing-a-plugin#running-a-twin-on-a-public-web-address).
+`docker compose up -d` starts the production layout: one ingress on `WWW_PORT` serves Terria at `/`, the backend at
+`/api/` and GeoServer at `/geoserver/`. Set `EDDIE_PUBLIC_URL` in `.env` to that address. For development, run
+`docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d`, which also publishes each service on
+`127.0.0.1`. See
+[Deploying a twin](https://github.com/GeospatialResearch/Digital-Twins/wiki/Deploying-a-twin) on the wiki for HTTPS,
+shared hosts and reusing this compose file from a twin.
 
 ### Unsupported Operating Systems
 
